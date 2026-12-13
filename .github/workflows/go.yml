@@ -1,0 +1,46 @@
+name: Go runtime
+
+on:
+  push:
+    paths:
+      - "runtimes/go/**"
+      - "tests/**"
+      - ".github/workflows/go.yml"
+  pull_request:
+    paths:
+      - "runtimes/go/**"
+      - "tests/**"
+      - ".github/workflows/go.yml"
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        go: ["1.22", "stable"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false # no dependencies, so no go.sum to cache
+
+      - name: Format (gofmt)
+        if: runner.os == 'Linux'
+        working-directory: runtimes/go
+        run: test -z "$(gofmt -l .)"
+
+      - name: Vet
+        working-directory: runtimes/go
+        run: go vet ./...
+
+      - name: Conformance suite (T-001 to T-437)
+        working-directory: tests/runtimes/go
+        run: go test -race -count=1 -v ./...
+
+      - name: Runtime package tests
+        working-directory: runtimes/go
+        run: go test -race -count=1 ./...
