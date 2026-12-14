@@ -21,17 +21,18 @@ jobs:
         os: [ubuntu-latest, windows-latest]
         go: ["1.22", "stable"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version: ${{ matrix.go }}
           cache: false # no dependencies, so no go.sum to cache
 
       - name: Format (gofmt)
         if: runner.os == 'Linux'
-        working-directory: runtimes/go
-        run: test -z "$(gofmt -l .)"
+        run: |
+          gofmt -l -d runtimes/go tests/runtimes/go
+          test -z "$(gofmt -l runtimes/go tests/runtimes/go)"
 
       - name: Vet
         working-directory: runtimes/go
