@@ -2,7 +2,18 @@ name: TypeScript runtime
 
 on:
   push:
+    paths:
+      - "runtimes/ts/**"
+      - "tests/runtimes/ts/**"
+      - "tests/fixtures/**"
+      - ".github/workflows/ts.yml"
   pull_request:
+    paths:
+      - "runtimes/ts/**"
+      - "tests/runtimes/ts/**"
+      - "tests/fixtures/**"
+      - ".github/workflows/ts.yml"
+  workflow_dispatch:
 
 jobs:
   test:

@@ -232,6 +232,15 @@ This ensures:
 
 ```text
 lexis/
+├── .github/
+│   ├── workflows/
+│   │   ├── bash.yml
+│   │   ├── c.yml
+│   │   ├── cs.yml
+│   │   ├── go.yml
+│   │   ├── php.yml
+│   │   ├── python.yml
+│   │   └── ts.yml
 ├── assets/
 │   ├── lexis-demo.gif
 │   ├── lexis-logo.jpeg
@@ -251,6 +260,18 @@ lexis/
 │   ├── bash/
 │   │   ├── README.md
 │   │   └── lexis.sh
+│   ├── c/
+│   │   ├── README.md
+│   │   ├── lexis.c
+│   │   └── lexis.h
+│   ├── cs/
+│   │   ├── README.md
+│   │   ├── lexis.csproj
+│   │   └── lexis.cs
+│   ├── go/
+│   │   ├── README.md
+│   │   ├── go.mod
+│   │   └── lexis.go
 │   ├── php/
 │   │   ├── README.md
 │   │   ├── lexis.php
@@ -276,6 +297,14 @@ lexis/
 │   └── runtimes/
 │       ├── bash/
 │       │   └── test.sh
+│       ├── c/
+│       │   └── test.c
+│       ├── cs/
+│       │   ├── test.csproj
+│       │   └── test.cs
+│       ├── go/
+│       │   ├── go.mod
+│       │   └── test.go
 │       ├── php/
 │       │   └── test.php
 │       ├── python/

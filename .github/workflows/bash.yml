@@ -2,7 +2,18 @@ name: Bash runtime
 
 on:
   push:
+    paths:
+      - "runtimes/bash/**"
+      - "tests/runtimes/bash/**"
+      - "tests/fixtures/**"
+      - ".github/workflows/bash.yml"
   pull_request:
+    paths:
+      - "runtimes/bash/**"
+      - "tests/runtimes/bash/**"
+      - "tests/fixtures/**"
+      - ".github/workflows/bash.yml"
+  workflow_dispatch:
 
 jobs:
   test:

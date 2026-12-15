@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../../runtimes/csharp/Lexis.csproj" />
+    <ProjectReference Include="../../../runtimes/csharp/lexis.csproj" />
   </ItemGroup>
 
 </Project>

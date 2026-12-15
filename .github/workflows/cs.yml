@@ -2,7 +2,18 @@ name: C# runtime
 
 on:
   push:
+    paths:
+      - "runtimes/cs/**"
+      - "tests/runtimes/cs/**"
+      - "tests/fixtures/**"
+      - ".github/workflows/cs.yml"
   pull_request:
+    paths:
+      - "runtimes/cs/**"
+      - "tests/runtimes/cs/**"
+      - "tests/fixtures/**"
+      - ".github/workflows/cs.yml"
+  workflow_dispatch:
 
 jobs:
   test:

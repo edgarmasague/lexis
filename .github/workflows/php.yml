@@ -2,7 +2,18 @@ name: PHP runtime
 
 on:
   push:
+    paths:
+      - "runtimes/php/**"
+      - "tests/runtimes/php/**"
+      - "tests/fixtures/**"
+      - ".github/workflows/php.yml"
   pull_request:
+    paths:
+      - "runtimes/php/**"
+      - "tests/runtimes/php/**"
+      - "tests/fixtures/**"
+      - ".github/workflows/php.yml"
+  workflow_dispatch:
 
 jobs:
   test:

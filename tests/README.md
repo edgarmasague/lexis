@@ -38,6 +38,12 @@ tests/
 └── runtimes/
     ├── bash/
     │   └── test.sh
+    ├── c/
+    │   └── test.sh
+    ├── cs/
+    │   └── test.sh
+    ├── go/
+    │   └── test.sh
     ├── php/
     │   └── test.php
     ├── python/

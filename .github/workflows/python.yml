@@ -2,7 +2,18 @@ name: Python runtime
 
 on:
   push:
+    paths:
+      - "runtimes/python/**"
+      - "tests/runtimes/python/**"
+      - "tests/fixtures/**"
+      - ".github/workflows/python.yml"
   pull_request:
+    paths:
+      - "runtimes/python/**"
+      - "tests/runtimes/python/**"
+      - "tests/fixtures/**"
+      - ".github/workflows/python.yml"
+  workflow_dispatch:
 
 jobs:
   test:
