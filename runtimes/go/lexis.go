@@ -545,7 +545,6 @@ func escapeOf(c byte) (byte, bool) {
 // fmt package to format values, because fmt differs in rounding, negative
 // hexadecimal and float-to-string conversion.
 
-
 // Placeholder limits (LEX_FORMAT_SPEC.md, section 7.7)
 const (
 	maxWidth         = 1024
