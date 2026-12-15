@@ -12,5 +12,5 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
-      - run: dotnet build runtimes/csharp -c Release
-      - run: dotnet run --project tests/runtimes/csharp -c Release
+      - run: dotnet build runtimes/cs -c Release
+      - run: dotnet run --project tests/runtimes/cs -c Release
