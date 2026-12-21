@@ -1,0 +1,33 @@
+name: TLA+ model
+
+on:
+  push:
+    paths:
+      - "tests/formal/**"
+      - ".github/workflows/tla.yml"
+  pull_request:
+    paths:
+      - "tests/formal/**"
+      - ".github/workflows/tla.yml"
+  workflow_dispatch:
+
+jobs:
+  tlc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Download TLC
+        run: curl -fsSL -o "$RUNNER_TEMP/tla2tools.jar" https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+      - name: With mutex (must pass)
+        working-directory: tests/formal
+        run: java -cp "$RUNNER_TEMP/tla2tools.jar" tlc2.TLC -config Lexis.cfg Lexis.tla
+      - name: Without mutex (must find the violation)
+        working-directory: tests/formal
+        run: |
+          code=0
+          java -cp "$RUNNER_TEMP/tla2tools.jar" tlc2.TLC -config LexisNoMutex.cfg Lexis.tla || code=$?
+          test "$code" -eq 12

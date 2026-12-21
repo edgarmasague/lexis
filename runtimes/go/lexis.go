@@ -125,6 +125,9 @@ type Info struct {
 // Lexis is the translation engine. Create it with New.
 type Lexis struct {
 	mu sync.RWMutex
+	// reloadMu serializes Load and Reload, so that a partial reload cannot
+	// overwrite another one. Get is not blocked by it.
+	reloadMu sync.Mutex
 
 	langDir        string
 	locale         string
@@ -154,6 +157,9 @@ func New(langDir string, opts ...Option) (*Lexis, error) {
 //
 // Errors: *LexFileNotFoundError, *LexParseError.
 func (l *Lexis) Load(langDir string, opts ...Option) error {
+	l.reloadMu.Lock()
+	defer l.reloadMu.Unlock()
+
 	o := collect(opts)
 	locale := detectLocale()
 	if o.locale != nil {
@@ -170,6 +176,9 @@ func (l *Lexis) Load(langDir string, opts ...Option) error {
 // entry-file name. Omitted options keep their current value. On failure the
 // previous state is preserved and the error is returned.
 func (l *Lexis) Reload(opts ...Option) error {
+	l.reloadMu.Lock()
+	defer l.reloadMu.Unlock()
+
 	o := collect(opts)
 	l.mu.RLock()
 	langDir := l.langDir
