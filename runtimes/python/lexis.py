@@ -1,8 +1,10 @@
 # lexis.py - LEXIS Independent Translation Engine
 # Official Python Runtime
 
+import copy
 import os
 import re
+import threading
 from decimal import Context, Decimal, ROUND_HALF_UP
 from typing import Any
 
@@ -157,6 +159,9 @@ class Lexis:
                 Default is "main".
 
         """
+        # Load/reload run one at a time; _lock guards the state swap
+        self._reload_lock = threading.RLock()
+        self._lock = threading.Lock()
         self.lang_dir:                       str = ""
         self.locale:                         str = ""
         self.fallback_locale:                str = "en"
@@ -362,15 +367,16 @@ class Lexis:
             LexKeyNotFoundError:
                 If key not found.
         """
-        if key not in self._raw_translations:
-            raise LexKeyNotFoundError(
-                f"Key not found: '{key}'"
-            )
-        if key not in self._cache_translations:
-            self._cache_translations[key] = self._unescape(
-                self._raw_translations[key]
-            )
-        return self._cache_translations[key]
+        with self._lock:
+            if key not in self._raw_translations:
+                raise LexKeyNotFoundError(
+                    f"Key not found: '{key}'"
+                )
+            if key not in self._cache_translations:
+                self._cache_translations[key] = self._unescape(
+                    self._raw_translations[key]
+                )
+            return self._cache_translations[key]
 
     def _format(self, template: str, args: tuple) -> str:
         """
@@ -456,6 +462,20 @@ class Lexis:
             fallback_locale: str = "en",
             name:            str = "main"
     ) -> None:
+        """Atomic load: on failure the previous state is left untouched."""
+        with self._reload_lock:
+            staged = copy.copy(self)
+            staged._load_into(lang_dir, locale, fallback_locale, name)
+            with self._lock:
+                self.__dict__.update(staged.__dict__)
+
+    def _load_into(
+            self,
+            lang_dir: str,
+            locale:   str | None = None,
+            fallback_locale: str = "en",
+            name:            str = "main"
+    ) -> None:
         """
         Load a .lex file from the given directory.
         - If `locale` is not provided, it is detected from the environment.
@@ -515,9 +535,11 @@ class Lexis:
         Returns:
             Formatted translation string or default
         """
-        if key in self._raw_translations:
-            return self.get(key, *args)
-        return self._format(default, args) if args else default
+        try:
+            template = self._get_value(key)
+        except LexKeyNotFoundError:
+            return self._format(default, args) if args else default
+        return self._format(template, args)
 
     def reload(
             self,
@@ -535,30 +557,11 @@ class Lexis:
                 or None to keep previous.
             name: New entry-file name, or None to keep the current one.
         """
-        # Save current state
-        previous: tuple[
-            str, str, str, str, str, dict[str, str], dict[str, str]
-        ] = (
-            self.lang_dir,
-            self.locale,
-            self.fallback_locale,
-            self.name,
-            self.filepath,
-            self._raw_translations,
-            self._cache_translations
-        )
-        try:
-            # Try to load new locale
-            self.load(
-                self.lang_dir,
-                self.locale if locale is None else locale,
-                self.fallback_locale if fallback_locale is None
-                else fallback_locale,
-                self.name if name is None else name
-            )
-        except (LexFileNotFoundError, LexParseError):
-            # On failure: restore previous state and raise the error
-            (
+        with self._reload_lock:
+            # Save current state
+            previous: tuple[
+                str, str, str, str, str, dict[str, str], dict[str, str]
+            ] = (
                 self.lang_dir,
                 self.locale,
                 self.fallback_locale,
@@ -566,8 +569,28 @@ class Lexis:
                 self.filepath,
                 self._raw_translations,
                 self._cache_translations
-            ) = previous
-            raise
+            )
+            try:
+                # Try to load new locale
+                self.load(
+                    self.lang_dir,
+                    self.locale if locale is None else locale,
+                    self.fallback_locale if fallback_locale is None
+                    else fallback_locale,
+                    self.name if name is None else name
+                )
+            except (LexFileNotFoundError, LexParseError):
+                # On failure: restore previous state and raise the error
+                (
+                    self.lang_dir,
+                    self.locale,
+                    self.fallback_locale,
+                    self.name,
+                    self.filepath,
+                    self._raw_translations,
+                    self._cache_translations
+                ) = previous
+                raise
 
     def has(self, key: str) -> bool:
         """

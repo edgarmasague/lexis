@@ -646,6 +646,36 @@
             ?string $fallbackLocale = "en",
             ?string $name           = "main"
         ): void {
+            // Atomic: load into a copy, adopt it only on success
+            $staged = clone $this;
+            $staged->loadInto($langDir, $locale, $fallbackLocale, $name);
+            foreach (get_object_vars($staged) as $property => $value) {
+                $this->$property = $value;
+            }
+        }
+
+        private function loadInto(
+            /**
+             * Load a .lex file from the given directory.
+             * - If locale is not provided, it is detected from the environment.
+             * - If the requested locale is not found, falls back to
+             *   fallbackLocale (default "en").
+             * Args:
+             *      langDir: Directory containing .lex files.
+             *      locale: Locale code. Auto-detected if null.
+             *      fallbackLocale: Fallback locale code. Default is "en".
+             *      name: Entry-file name for the directory layout. Default is "main".
+             * Raises:
+             *      LexFileNotFoundError:
+             *          If no suitable file is found or an input is invalid.
+             *      LexParseError:
+             *          If the file is malformed.
+             */
+            string  $langDir,
+            ?string $locale         = null,
+            ?string $fallbackLocale = "en",
+            ?string $name           = "main"
+        ): void {
             $fallbackLocale = $fallbackLocale ?? "en";
             $name           = $name ?? "main";
             $locale         = $locale ?? $this->detectLocale();   // only null auto-detects; "" is invalid

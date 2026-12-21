@@ -85,6 +85,8 @@ public sealed class Lexis
     };
 
     private readonly object _sync = new();
+    // Serializes Load and Reload so that partial reloads are not lost
+    private readonly object _reloadSync = new();
     private string _langDir = "";
     private string _locale = "";
     private string _fallbackLocale = DefaultLocale;
@@ -771,20 +773,23 @@ public sealed class Lexis
     public void Load(
         string langDir, string? locale = null, string? fallbackLocale = null, string? name = null)
     {
-        fallbackLocale ??= DefaultLocale;
-        name ??= DefaultName;
-        locale ??= DetectLocale();  // only null auto-detects; "" is invalid
-        var (filepath, resolved) = ResolveFilepath(langDir, locale, fallbackLocale, name);
-        Dictionary<string, string> table = LoadFile(filepath);
-        lock (_sync)
+        lock (_reloadSync)
         {
-            _langDir = langDir;
-            _locale = resolved;
-            _fallbackLocale = fallbackLocale;
-            _name = name;
-            _filepath = filepath;
-            _rawTranslations = table;
-            _cacheTranslations = new Dictionary<string, string>(StringComparer.Ordinal);
+            fallbackLocale ??= DefaultLocale;
+            name ??= DefaultName;
+            locale ??= DetectLocale();  // only null auto-detects; "" is invalid
+            var (filepath, resolved) = ResolveFilepath(langDir, locale, fallbackLocale, name);
+            Dictionary<string, string> table = LoadFile(filepath);
+            lock (_sync)
+            {
+                _langDir = langDir;
+                _locale = resolved;
+                _fallbackLocale = fallbackLocale;
+                _name = name;
+                _filepath = filepath;
+                _rawTranslations = table;
+                _cacheTranslations = new Dictionary<string, string>(StringComparer.Ordinal);
+            }
         }
     }
 
@@ -808,8 +813,13 @@ public sealed class Lexis
     public string GetOrDefault(string key, string defaultValue, params object?[] args)
     {
         args ??= Array.Empty<object?>();
-        if (Has(key)) return Get(key, args);
-        return args.Length > 0 ? Format(defaultValue, args) : defaultValue;
+        string template;
+        try { template = CacheFetch(key); }
+        catch (LexKeyNotFoundError)
+        {
+            return args.Length > 0 ? Format(defaultValue, args) : defaultValue;
+        }
+        return Format(template, args);
     }
 
     /// <summary>
@@ -822,7 +832,8 @@ public sealed class Lexis
     public void Reload(string? locale = null, string? fallbackLocale = null, string? name = null)
     {
         // Load is atomic, so a failure leaves the previous state untouched
-        Load(_langDir, locale ?? _locale, fallbackLocale ?? _fallbackLocale, name ?? _name);
+        lock (_reloadSync)
+            Load(_langDir, locale ?? _locale, fallbackLocale ?? _fallbackLocale, name ?? _name);
     }
 
     /// <summary>

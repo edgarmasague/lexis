@@ -514,7 +514,7 @@ _lexis_format() {
 
 # Public API
 
-lexis_load() {
+_lexis_load_unsafe() {
     # Load a .lex file from the given directory.
     # Auto-detects locale from $LANG if not provided.
     # Falls back to fallback_locale if the requested locale file does not exist.
@@ -536,6 +536,31 @@ lexis_load() {
     _lexis_resolve_filepath "$lang_dir" "$locale" "$fallback_locale" "$name" || return $?
     _LEXIS_LANG_DIR="$lang_dir"; _LEXIS_FALLBACK_LOCALE="$fallback_locale"; _LEXIS_NAME="$name"
     _lexis_load_file
+}
+
+lexis_load() {
+    # Atomic load: on failure the previous state is left untouched.
+    # Args and return codes: see _lexis_load_unsafe
+    # Save current state in memory for rollback on failure
+    local old_lang_dir="$_LEXIS_LANG_DIR"
+    local old_locale="$_LEXIS_LOCALE"
+    local old_fallback="$_LEXIS_FALLBACK_LOCALE"
+    local old_filepath="$_LEXIS_FILEPATH"
+    local old_name="$_LEXIS_NAME"
+    local old_translations
+    old_translations="$(declare -p _LEXIS_RAW_TRANSLATIONS _LEXIS_CACHE_TRANSLATIONS)"
+    local rc=0
+    _lexis_load_unsafe "$@" || rc=$?
+    if (( rc )); then
+        # Restore previous state and report the error
+        eval "${old_translations//declare -A/declare -gA}"
+        _LEXIS_LANG_DIR="$old_lang_dir"
+        _LEXIS_LOCALE="$old_locale"
+        _LEXIS_FALLBACK_LOCALE="$old_fallback"
+        _LEXIS_NAME="$old_name"
+        _LEXIS_FILEPATH="$old_filepath"
+    fi
+    return $rc
 }
 
 lexis_get() {
@@ -589,26 +614,7 @@ lexis_reload() {
     local new_locale="${1:-$_LEXIS_LOCALE}"
     local new_fallback="${2:-$_LEXIS_FALLBACK_LOCALE}"
     local new_name="${3:-$_LEXIS_NAME}"
-    # Save current state in memory for rollback on failure
-    local old_lang_dir="$_LEXIS_LANG_DIR"
-    local old_locale="$_LEXIS_LOCALE"
-    local old_fallback="$_LEXIS_FALLBACK_LOCALE"
-    local old_filepath="$_LEXIS_FILEPATH"
-    local old_name="$_LEXIS_NAME"
-    local old_translations
-    old_translations="$(declare -p _LEXIS_RAW_TRANSLATIONS _LEXIS_CACHE_TRANSLATIONS)"
-    local rc=0
-    lexis_load "$old_lang_dir" "$new_locale" "$new_fallback" "$new_name" || rc=$?
-    if (( rc )); then
-        # Restore previous state and report the error
-        eval "${old_translations//declare -A/declare -gA}"
-        _LEXIS_LANG_DIR="$old_lang_dir"
-        _LEXIS_LOCALE="$old_locale"
-        _LEXIS_FALLBACK_LOCALE="$old_fallback"
-        _LEXIS_NAME="$old_name"
-        _LEXIS_FILEPATH="$old_filepath"
-    fi
-    return $rc
+    lexis_load "$_LEXIS_LANG_DIR" "$new_locale" "$new_fallback" "$new_name"
 }
 
 lexis_keys() {

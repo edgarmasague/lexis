@@ -624,6 +624,18 @@ export class Lexis {
         fallbackLocale: string | null = "en",
         name: string | null = "main"
     ): void {
+        // Atomic: load into a copy, adopt it only on success
+        const staged = Object.assign(Object.create(Object.getPrototypeOf(this)), this);
+        staged.loadInto(langDir, locale, fallbackLocale, name);
+        Object.assign(this, staged);
+    }
+
+    private loadInto(
+        langDir: string,
+        locale: string | null = null,
+        fallbackLocale: string | null = "en",
+        name: string | null = "main"
+    ): void {
         /**
          * Load a .lex file from the given directory.
          * - If locale is not provided, it is detected from the environment.
